@@ -1,8 +1,8 @@
 {
   "id": "photoprint-celular",
-  "name": "PHOTO PRINT - Celular",
-  "short_name": "Celular",
-  "description": "Sistema PHOTO PRINT - Celular",
+  "name": "PHOTO PRINT - Câmera Celular",
+  "short_name": "Câmera Celular",
+  "description": "Sistema PHOTO PRINT - Câmera Celular",
   "start_url": "./celular.html",
   "scope": "./",
   "display": "standalone",

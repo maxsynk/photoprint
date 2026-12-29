@@ -113,9 +113,8 @@ async function checkUpload(file, type, max) {
   return bytes;
 }
 async function login(request, env) {
-  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 12 ||
-      !env.OPERATOR_PASSWORD || env.OPERATOR_PASSWORD.length < 12)
-    throw fail(503, 'Configure as senhas do servidor.');
+  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length > 256)
+    throw fail(503, 'Configure a senha de administrador.');
   await signingKey(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   const hash = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(env.SESSION_SECRET + ':' + ip))));
@@ -131,7 +130,7 @@ async function login(request, env) {
   if (!['admin','operator'].includes(b.role) || typeof b.password !== 'string' || b.password.length > 256)
     throw fail(400, 'Credenciais inválidas.');
   const admin = await equalSecret(b.password, env.ADMIN_PASSWORD);
-  const operator = await equalSecret(b.password, env.OPERATOR_PASSWORD);
+  const operator = !!env.OPERATOR_PASSWORD && await equalSecret(b.password, env.OPERATOR_PASSWORD);
   if (!admin && !(b.role === 'operator' && operator)) throw fail(401, 'Senha incorreta.');
   await env.DB.prepare('DELETE FROM auth_attempts WHERE chave=? AND janela=?').bind(hash,windowId).run();
   const role = admin ? 'admin' : 'operator';

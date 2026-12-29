@@ -1,8 +1,8 @@
 {
   "id": "photoprint-galeria",
-  "name": "PHOTO PRINT - Galeria",
-  "short_name": "Galeria",
-  "description": "Sistema PHOTO PRINT - Galeria",
+  "name": "PHOTO PRINT - Central de Impressão",
+  "short_name": "Central Impressão",
+  "description": "Central de impressão e download de fotos do PHOTO PRINT",
   "start_url": "./galeria.html",
   "scope": "./galeria.html",
   "display": "standalone",

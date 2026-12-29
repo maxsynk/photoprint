@@ -4,7 +4,7 @@
   "short_name": "Photo Print",
   "description": "Sistema PHOTO PRINT - Hub",
   "start_url": "./index.html",
-  "scope": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0f0f14",

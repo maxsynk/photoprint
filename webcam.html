@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PHOTO PRINT — Webcam Totem</title>
@@ -86,8 +87,12 @@
         .status-text { font-family: var(--font-display); font-size: clamp(28px, 4vw, 44px); color: var(--accent); font-weight: 900; letter-spacing: 4px; text-shadow: 0 0 25px var(--accent); text-align: center; animation: pulseText 1.5s infinite; background: rgba(0,0,0,0.85); padding: 40px 80px; border-radius: var(--radius-xl); border: 2px solid var(--accent); backdrop-filter: blur(16px); }
         @keyframes pulseText { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/webcam.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body data-pp-role="operator">
     <div id="dynamic-bg"></div>
     <div class="bg-brand"><div class="bg-brand-title">PHOTO PRINT</div><div class="bg-brand-sub">Colecionando Momentos</div></div>
     <div class="top-logo" id="secret-logo"><div class="logo-title">PHOTO PRINT</div><div class="logo-sub">Colecionando Momentos</div></div>
@@ -318,7 +323,7 @@
             try {
                 const ctrl = new AbortController();
                 const to = setTimeout(() => ctrl.abort(), 20000);   // a moldura é pesada, precisa de folga
-                const res = await fetch(`${API_BASE}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+                const res = await PP.fetch(`${API_BASE}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
                 clearTimeout(to);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 data = await res.json();
@@ -372,7 +377,7 @@
 
         function updateEventoUI() {
             const el = document.getElementById('active-event-name');
-            if (eventoAtual) { el.classList.add('visible'); el.innerHTML = `🎉 ${eventoAtual} | ${formatoAtual}`; } else el.classList.remove('visible');
+            if (eventoAtual) { el.classList.add('visible'); el.textContent = `🎉 ${eventoAtual} | ${formatoAtual}`; } else el.classList.remove('visible');
         }
 
         // ▶▶▶ INÍCIO DO BLOCO — Marcação de enquadramento ◀◀◀
@@ -511,27 +516,30 @@
         // (/get-state), consome (volta para 'start') e dispara a foto na hora, sem esperar o gesto.
         let consultandoBotoeira = false;
 
-        function limparEstadoBotoeira() {
-            return fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'start' }) }).catch(() => {});
+        async function limparEstadoBotoeira(commandId) {
+            if (!commandId) return false;
+            try {
+                await PP.fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'start', commandId }) });
+                return true;
+            } catch { return false; }
         }
 
         async function checarBotoeira(apenasLimpar) {
             if (consultandoBotoeira) return;
             consultandoBotoeira = true;
             try {
-                const res = await fetch(`${API_BASE}/get-state?t=${Date.now()}`, { cache: 'no-store' });
+                const res = await PP.fetch(`${API_BASE}/get-state?t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const data = await res.json();
                 if (!data || data.state !== 'capturing') return;
 
                 // ao abrir a página, apaga um 'capturing' antigo para não disparar sozinho
-                if (apenasLimpar) { await limparEstadoBotoeira(); return; }
+                if (apenasLimpar) return;
 
                 // só aceita com a câmera ligada e livre (não durante a contagem nem com a foto na tela)
                 const livre = sistemaOnline && stream && !captureInProgress && (lastState === 'start' || lastState === 'capturing');
                 if (livre) {
-                    await limparEstadoBotoeira();   // consome o comando (evita disparar duas vezes)
-                    acionarPorBotoeira();
+                    if (await limparEstadoBotoeira(data.commandId)) acionarPorBotoeira();
                 }
                 // se estiver ocupada, ignora: o resetToStart() já volta o estado para 'start'
             } catch (e) {
@@ -807,7 +815,7 @@
                     fd.append('eventoId', capEventoId);
                     fd.append('timestamp', String(ts) + '_' + copias + 'c');
                     fd.append('copias', String(copias));
-                    const res = await fetch(`${API_BASE}/salvar-foto`, { method: 'POST', body: fd });
+                    const res = await PP.fetch(`${API_BASE}/salvar-foto`, { method: 'POST', body: fd });
                     if (res.ok) return true;
                     debug('salvar-foto HTTP ' + res.status);
                 } catch (e) { debug('salvar-foto erro: ' + e.message); }
@@ -833,7 +841,7 @@
                 if (restante <= 0) { clearInterval(timer); resetToStart(); }
                 else atualizar();
             }, 1000);
-            fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'options' }) }).catch(() => {});
+            PP.fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'options' }) }).catch(() => {});
             try {
                 const blob = await comporFoto();
                 const ok = await enviarFoto(blob);
@@ -863,7 +871,7 @@
             previousFrame = null;
             cooldownAte = Date.now() + 4000;     // evita reabrir na hora com a pessoa ainda na frente
             fotos = [];
-            fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'start' }) }).catch(() => {});
+            PP.fetch(`${API_BASE}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'start' }) }).catch(() => {});
         }
 
         // ===== Menu secreto de fundo (7 cliques no logo) =====
@@ -909,7 +917,7 @@
             setInterval(manterTelaLigada, 60000);
             syncEvento();
             setInterval(syncEvento, 5000);
-            checarBotoeira(true);                                        // limpa 'capturing' antigo, sem disparar
+        checarBotoeira(false);
             setInterval(() => checarBotoeira(false), INTERVALO_BOTOEIRA_MS);
         });
         window.addEventListener('beforeunload', () => {

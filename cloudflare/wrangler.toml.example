@@ -1,0 +1,15 @@
+name = "photoprint-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://maxsynk.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "PREENCHER_COM_BANCO_PHOTOPRINT"
+database_id = "PREENCHER_COM_ID_DO_BANCO"
+
+[[r2_buckets]]
+binding = "MY_BUCKET"
+bucket_name = "PREENCHER_COM_BUCKET_PHOTOPRINT"

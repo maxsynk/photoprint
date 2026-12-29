@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
     <title>PHOTO PRINT — Master Hub</title>
@@ -75,6 +76,10 @@
         .toast-message { font-size: 10px; color: var(--text-2); }
         @keyframes toastIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/hub.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
 <body>
     <div class="grid-bg"></div>
@@ -86,9 +91,9 @@
             <div class="login-icon"><i class="fas fa-shield-alt"></i></div>
             <div class="login-label">Protocolo de Segurança</div>
             <div class="login-title">Acesso Restrito</div>
-            <input type="password" id="pass" class="password-input" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off" autofocus>
+            <input type="password" id="pass" class="password-input" placeholder="••••" maxlength="256" autocomplete="off" autofocus>
             <button class="btn-login" onclick="checkPass()"><i class="fas fa-key"></i> Acessar Terminal</button>
-            <div class="login-hint">Digite a senha mestra para continuar</div>
+            <div class="login-hint">Digite a senha mestra para continuar</div><div style="text-align:center;margin-top:12px"><label class="pp-theme-picker">Tema <select data-pp-theme-select aria-label="Tema da interface"><option value="padrao">Padrão</option><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="sistema">Sistema</option></select></label></div>
         </div>
     </div>
 
@@ -99,47 +104,47 @@
             <div class="hub-status"><span class="dot"></span> Sistema Operacional</div>
         </div>
         <div class="modules-grid">
-            <a href="celular.html" class="module-card" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-camera"></i></div><div class="module-info"><div class="module-name">Câmera Celular</div><div class="module-desc">Captura Mobile</div></div></a>
-            <a href="painel.html" class="module-card blue" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-cog"></i></div><div class="module-info"><div class="module-name">Painel Controle</div><div class="module-desc">Configuração Global</div></div></a>
-            <a href="quiosque.html" class="module-card yellow" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-search"></i></div><div class="module-info"><div class="module-name">Quiosque Busca</div><div class="module-desc">Interface Local</div></div></a>
-            <a href="galeria.html" class="module-card purple" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-images"></i></div><div class="module-info"><div class="module-name">Galeria Cliente</div><div class="module-desc">Download & QR Code</div></div></a>
-            <a href="telao.html" class="module-card" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-desktop"></i></div><div class="module-info"><div class="module-name">Telão Slideshow</div><div class="module-desc">Exibição de Fotos</div></div></a>
-            <a href="webcam.html" class="module-card blue" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-video"></i></div><div class="module-info"><div class="module-name">Webcam</div><div class="module-desc">Captura Totem Touch</div></div></a>
-            <a href="botoeira.html" class="module-card red" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><i class="fas fa-sliders-h"></i></div><div class="module-info"><div class="module-name">Botoeira</div><div class="module-desc">Controle de Impressão</div></div></a>
+            <a href="celular.html" class="module-card" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/celular.svg" alt=""></div><div class="module-info"><div class="module-name">Câmera Celular</div><div class="module-desc">Captura Mobile</div></div></a>
+            <a href="painel.html" class="module-card blue" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/painel.svg" alt=""></div><div class="module-info"><div class="module-name">Painel Controle</div><div class="module-desc">Configuração Global</div></div></a>
+            <a href="quiosque.html" class="module-card yellow" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/quiosque.svg" alt=""></div><div class="module-info"><div class="module-name">Quiosque Busca</div><div class="module-desc">Interface Local</div></div></a>
+            <a href="galeria.html" class="module-card purple" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/galeria.svg" alt=""></div><div class="module-info"><div class="module-name">Galeria Cliente</div><div class="module-desc">Download & QR Code</div></div></a>
+            <a href="telao.html" class="module-card" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/telao.svg" alt=""></div><div class="module-info"><div class="module-name">Telão Slideshow</div><div class="module-desc">Exibição de Fotos</div></div></a>
+            <a href="webcam.html" class="module-card blue" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/webcam.svg" alt=""></div><div class="module-info"><div class="module-name">Webcam</div><div class="module-desc">Captura Totem Touch</div></div></a>
+            <a href="botoeira.html" class="module-card red" target="_blank"><i class="fas fa-arrow-right module-arrow"></i><div class="module-icon"><img class="pp-module-icon" src="assets/icones/botoeira.svg" alt=""></div><div class="module-info"><div class="module-name">Botoeira</div><div class="module-desc">Controle de Impressão</div></div></a>
         </div>
-        <div class="hub-footer">Photo Print &copy; 2025 — <span class="version">v2.0</span></div>
+        <div class="hub-footer"><label class="pp-theme-picker">Tema <select data-pp-theme-select aria-label="Tema da interface"><option value="padrao">Padrão</option><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="sistema">Sistema</option></select></label>Photo Print &copy; 2025 — <span class="version">v2.0</span></div>
     </div>
 
     <button id="logout-btn" onclick="logout()" title="Sair do sistema"><i class="fas fa-sign-out-alt"></i></button>
     <div class="toast-container" id="toast-container"></div>
 
     <script>
-        const SENHA_MESTRA = "1234";
+        
         const STORAGE_KEY = "photoprint_hub_auth";
         function mostrarToast(titulo, mensagem, tipo = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             toast.className = `toast ${tipo}`;
             const iconMap = { success: 'fa-check', error: 'fa-exclamation-triangle', info: 'fa-info' };
-            toast.innerHTML = `<div class="toast-icon"><i class="fas ${iconMap[tipo] || 'fa-check'}"></i></div><div class="toast-content"><div class="toast-title">${titulo}</div><div class="toast-message">${mensagem}</div></div>`;
+            toast.innerHTML = `<div class="toast-icon"><i class="fas ${iconMap[tipo] || 'fa-check'}"></i></div><div class="toast-content"><div class="toast-title">${PP.escapeHtml(titulo)}</div><div class="toast-message">${PP.escapeHtml(mensagem)}</div></div>`;
             container.appendChild(toast);
             setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
         }
-        function checkPass() {
-            const passInput = document.getElementById('pass');
-            if (passInput.value === SENHA_MESTRA) { sessionStorage.setItem(STORAGE_KEY, "true"); entrarNoHub(); }
-            else { passInput.classList.add('error'); mostrarToast("Acesso Negado", "Senha incorreta.", "error"); passInput.value = ""; setTimeout(() => passInput.classList.remove('error'), 500); passInput.focus(); }
-        }
-        function entrarNoHub() { document.getElementById('login-screen').style.display = 'none'; document.getElementById('hub-content').classList.add('active'); document.getElementById('logout-btn').classList.add('active'); }
+        async function checkPass() {
+ const input = document.getElementById('pass');
+ try { await PP.login(input.value,'admin'); input.value=''; entrarNoHub(); }
+ catch(e) { mostrarToast('Acesso negado',e.message,'error'); input.value=''; input.focus(); }
+ }
+ function entrarNoHub() { document.getElementById('login-screen').style.display = 'none'; document.getElementById('hub-content').classList.add('active'); document.getElementById('logout-btn').classList.add('active'); }
         function logout() {
             if (!confirm("Deseja realmente sair do sistema?")) return;
-            sessionStorage.removeItem(STORAGE_KEY); document.getElementById('pass').value = "";
+            PP.logout(); document.getElementById('pass').value = "";
             document.getElementById('hub-content').classList.remove('active'); document.getElementById('logout-btn').classList.remove('active');
             document.getElementById('login-screen').style.display = 'flex'; mostrarToast("Sessão Encerrada", "Você saiu com segurança.", "info");
             setTimeout(() => document.getElementById('pass').focus(), 100);
         }
         document.addEventListener('DOMContentLoaded', () => {
-            if (sessionStorage.getItem(STORAGE_KEY) === "true") entrarNoHub();
+            if (PP.hasSession("admin")) entrarNoHub();
             else setTimeout(() => document.getElementById('pass').focus(), 200);
         });
         document.getElementById('pass').addEventListener('keydown', (event) => { if (event.key === 'Enter') checkPass(); });

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PHOTO PRINT — Master Panel</title>
@@ -149,12 +150,17 @@
         .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
         .btn-danger:hover { box-shadow: 0 0 20px rgba(239,68,68,0.5); transform: translateY(-1px); }
     </style>
+<link rel="stylesheet" href="pp-responsive.css">
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/painel.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body class="pp-panel" data-pp-role="admin">
     <div id="app">
         <aside class="sidebar">
             <div class="sidebar-brand">
-                <div class="brand-logo"><i class="fas fa-camera-retro"></i></div>
+                <div class="brand-logo"><img class="pp-module-icon" src="assets/icones/painel.svg" alt=""></div>
                 <div class="brand-text"><h2>PHOTO PRINT</h2><span>Master Panel</span></div>
             </div>
             <div class="sidebar-nav">
@@ -296,7 +302,7 @@
     <!-- ========== FIM: Modal de exclusão ========== -->
 
     <script>
-        const API_URL = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API_URL = PP.API;
         const RESOLUCOES = { 'POLAROID': { w: 1041, h: 1311, label: 'Polaroid' }, 'TIRINHA': { w: 591, h: 1819, label: 'Tirinha' }, '10X15V': { w: 1181, h: 1819, label: '10x15 V' }, '10X15H': { w: 1772, h: 1228, label: '10x15 H' } };
         let eventos = [], molduras = { polaroid: null, tirinha: null, '10x15v': null, '10x15h': null }, autoRefreshInterval = null;
         let eventoParaExcluir = null;
@@ -304,7 +310,7 @@
         function mostrarToast(titulo, mensagem, tipo = 'success') {
             const icone = tipo==='success'?'check':tipo==='error'?'exclamation-triangle':tipo==='warning'?'exclamation-circle':'info';
             const toast = document.createElement('div'); toast.className = `toast ${tipo}`;
-            toast.innerHTML = `<div class="toast-icon"><i class="fas fa-${icone}"></i></div><div><div class="toast-title">${titulo}</div><div class="toast-message">${mensagem}</div></div>`;
+            toast.innerHTML = `<div class="toast-icon"><i class="fas fa-${icone}"></i></div><div><div class="toast-title">${PP.escapeHtml(titulo)}</div><div class="toast-message">${PP.escapeHtml(mensagem)}</div></div>`;
             document.getElementById('toast-container').appendChild(toast);
             setTimeout(() => toast.remove(), 3500);
         }
@@ -321,7 +327,7 @@
         async function carregarEventosDoServidor() {
             mostrarLoading(true, "Sincronizando...");
             try {
-                const resp = await fetch(`${API_URL}/eventos`); 
+                const resp = await PP.fetch(`${API_URL}/eventos`); 
                 const data = await resp.json();
                 if (data.success && data.eventos) {
                     // ========== INÍCIO: map eventos (com copias_extras) ==========
@@ -351,7 +357,7 @@
 
         async function verificarEstadoAtual() {
             try {
-                const resp = await fetch(`${API_URL}/get-all-states`);
+                const resp = await PP.fetch(`${API_URL}/get-all-states?semMoldura=1`);
                 const data = await resp.json();
                 if (data.config) {
                     const online = data.config.status === "ONLINE";
@@ -428,9 +434,9 @@
                     : `<span class="badge-mini badge-sem-moldura"><i class="fas fa-image"></i> Sem moldura</span>`;
                 return `<div class="evento-item ${ev.ativo ? 'ativo' : ''}" data-id="${ev.id}">
                     <div class="evento-info">
-                        <div class="evento-nome">${ev.nome} ${ev.ativo ? '🟢' : ''}</div>
+                        <div class="evento-nome">${PP.escapeHtml(ev.nome)} ${ev.ativo ? '🟢' : ''}</div>
                         <div class="evento-meta">
-                            <span>${ev.data} · ${ev.formato}</span>
+                            <span>${PP.escapeHtml(ev.data)} · ${PP.escapeHtml(ev.formato)}</span>
                             ${guestBadge}
                             ${molduraBadge}
                         </div>
@@ -457,17 +463,17 @@
                 if (novo) {
                     for (let e of eventos) {
                         if (e.ativo && e.id !== ev.id) {
-                            await fetch(`${API_URL}/atualizar-evento/${e.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: e.nome, data: e.dataRaw, formato: e.formato, livro: e.livro, ativo: false, copiasExtras: e.copiasExtras || 0 }) });
+                            await PP.fetch(`${API_URL}/atualizar-evento/${e.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: e.nome, data: e.dataRaw, formato: e.formato, livro: e.livro, ativo: false, copiasExtras: e.copiasExtras || 0 }) });
                         }
                     }
                 }
-                await fetch(`${API_URL}/atualizar-evento/${ev.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: ev.nome, data: ev.dataRaw, formato: ev.formato, livro: ev.livro, ativo: novo, copiasExtras: ev.copiasExtras || 0 }) }); 
+                await PP.fetch(`${API_URL}/atualizar-evento/${ev.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: ev.nome, data: ev.dataRaw, formato: ev.formato, livro: ev.livro, ativo: novo, copiasExtras: ev.copiasExtras || 0 }) }); 
                 
                 // ========== INÍCIO: set-config com copiasExtras ==========
                 if (novo) {
-                    await fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: ev.nome, status: "ONLINE", formato: ev.formato, livro: ev.livro, eventoId: ev.id, temMoldura: ev.temMoldura, copiasExtras: ev.copiasExtras || 0 }) });
+                    await PP.fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: ev.nome, status: "ONLINE", formato: ev.formato, livro: ev.livro, eventoId: ev.id, temMoldura: ev.temMoldura, copiasExtras: ev.copiasExtras || 0 }) });
                 } else {
-                    await fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: "Geral", status: "OFFLINE", formato: "POLAROID", livro: false, eventoId: "", temMoldura: false, copiasExtras: 0 }) });
+                    await PP.fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: "Geral", status: "OFFLINE", formato: "POLAROID", livro: false, eventoId: "", temMoldura: false, copiasExtras: 0 }) });
                 }
                 // ========== FIM ==========
 
@@ -492,7 +498,7 @@
             try {
                 if (ativo) {
                     // ========== INÍCIO: set-config em salvarStatusRede ==========
-                    await fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: ativo.nome, status: on ? "ONLINE" : "OFFLINE", formato: ativo.formato, livro: ativo.livro, eventoId: ativo.id, temMoldura: ativo.temMoldura, copiasExtras: ativo.copiasExtras || 0 }) });
+                    await PP.fetch(`${API_URL}/set-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: ativo.nome, status: on ? "ONLINE" : "OFFLINE", formato: ativo.formato, livro: ativo.livro, eventoId: ativo.id, temMoldura: ativo.temMoldura, copiasExtras: ativo.copiasExtras || 0 }) });
                     // ========== FIM ==========
                 }
                 atualizarUIStatus(on);
@@ -588,7 +594,7 @@
             const btn = document.getElementById('btn-confirmar-exclusao');
             btn.disabled = true;
             try { 
-                await fetch(`${API_URL}/deletar-evento/${ev.id}`, { method: 'DELETE' }); 
+                await PP.fetch(`${API_URL}/deletar-evento/${ev.id}`, { method: 'DELETE' }); 
                 eventos.splice(eventoParaExcluir, 1);
                 fecharModalExclusao();
                 renderizarLista(); 
@@ -614,28 +620,30 @@
             if (!nome || !data) return mostrarToast("Erro", "Preencha tudo.", "error"); 
             
             mostrarLoading(true, "Salvando...");
+ let savedId = editId;
             try {
                 if (editId) {
                     const atual = eventos.find(e => String(e.id) === String(editId));
                     // ========== INÍCIO: PUT com copiasExtras ==========
-                    await fetch(`${API_URL}/atualizar-evento/${editId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, data, formato, livro, ativo: atual ? atual.ativo : false, copiasExtras }) });
+                    await PP.fetch(`${API_URL}/atualizar-evento/${editId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, data, formato, livro, ativo: atual ? atual.ativo : false, copiasExtras }) });
                     // ========== FIM ==========
                 } else { 
                     // ========== INÍCIO: POST com copiasExtras ==========
-                    await fetch(`${API_URL}/criar-evento`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, data, formato, livro, copiasExtras }) }); 
+                    const resp = await PP.fetch(`${API_URL}/criar-evento`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, data, formato, livro, copiasExtras }) });
+ savedId = (await resp.json()).id; 
                     // ========== FIM ==========
                 }
                 
                 const temMoldura = Object.values(molduras).some(f => f !== null);
                 if (temMoldura) {
-                    const evId = editId || (await fetch(`${API_URL}/eventos`).then(r => r.json())).eventos[0].id;
+                    const evId = savedId;
                     for (const [fmt, arquivo] of Object.entries(molduras)) {
                         if (!arquivo) continue;
                         const formData = new FormData();
                         formData.append('moldura', arquivo);
                         formData.append('eventoId', evId);
                         formData.append('formato', fmt);
-                        await fetch(`${API_URL}/upload-moldura`, { method: 'POST', body: formData });
+                        await PP.fetch(`${API_URL}/upload-moldura`, { method: 'POST', body: formData });
                     }
                 }
 

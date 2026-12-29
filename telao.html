@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PHOTO PRINT — Telão Slideshow</title>
@@ -49,8 +50,12 @@
         .status-dot-top.online .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
         @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/telao.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body data-pp-role="operator">
     <input type="file" id="logo-upload" multiple accept="image/*" style="display:none">
     <header>
         <div class="brand-box"><h1>PHOTO PRINT</h1><p>Colecionando Momentos</p></div>
@@ -72,7 +77,7 @@
     </div>
 
     <script>
-        const API_URL = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API_URL = PP.API;
         const INTERVALO_SLIDE = 8000, INTERVALO_SYNC = 10000;
         let eventoAtivo = "", fotos = [], currentIndex = 0, slideInterval = null, syncInterval = null, estadoAtual = 'aguardando', fotosComErro = new Set();
         const containerLogos = document.getElementById('logos-container'), fileInput = document.getElementById('logo-upload');
@@ -107,16 +112,18 @@
 
         async function sync() {
             try {
-                const resStatus = await fetch(`${API_URL}/status?t=${Date.now()}`), dataStatus = await resStatus.json();
+                const resStatus = await PP.fetch(`${API_URL}/status?t=${Date.now()}`), dataStatus = await resStatus.json();
                 if (!dataStatus.evento || dataStatus.evento === 'Geral') {
                     eventoAtivo = ""; atualizarStatusIndicator(false); mostrarAviso('aguardando', 'Aguardando Evento Ativo', 'Inicie um evento no painel'); pararSlides(); return;
                 }
                 if (dataStatus.evento !== eventoAtivo) { eventoAtivo = dataStatus.evento; fotos = []; currentIndex = 0; fotosComErro.clear(); pararSlides(); }
                 atualizarStatusIndicator(true);
-                const resFotos = await fetch(`${API_URL}/list-photos?evento=${encodeURIComponent(eventoAtivo)}&t=${Date.now()}`), novasFotos = await resFotos.json();
+                const resFotos = await PP.fetch(`${API_URL}/list-photos?evento=${encodeURIComponent(eventoAtivo)}&t=${Date.now()}`), novasFotos = await resFotos.json();
                 if (Array.isArray(novasFotos) && novasFotos.length > 0) {
                     const invertidas = novasFotos.reverse();
-                    if (JSON.stringify(invertidas.map(f => f.key)) !== JSON.stringify(fotos.map(f => f.key))) { fotos = invertidas; if (!slideInterval) iniciarSlides(); }
+                    const mudou = JSON.stringify(invertidas.map(f => f.key)) !== JSON.stringify(fotos.map(f => f.key));
+                    fotos = invertidas;
+                    if (mudou && !slideInterval) iniciarSlides();
                 } else { mostrarAviso('aguardando', 'Evento sem Fotos', 'As fotos aparecerão aqui'); pararSlides(); }
             } catch (e) { atualizarStatusIndicator(false); }
         }
@@ -132,7 +139,7 @@
             const display = document.getElementById('display'), antigo = document.getElementById('waiting-msg'); if (antigo) antigo.remove();
             display.querySelectorAll('.slide-container').forEach(s => s.remove());
             const msg = document.createElement('div'); msg.id = 'waiting-msg';
-            msg.innerHTML = `${estado === 'aguardando' ? '<div class="spinner"></div>' : ''}<div class="waiting-title">${titulo}</div><div class="waiting-sub">${subtitulo}</div>`;
+            msg.innerHTML = `${estado === 'aguardando' ? '<div class="spinner"></div>' : ''}<div class="waiting-title">${PP.escapeHtml(titulo)}</div><div class="waiting-sub">${PP.escapeHtml(subtitulo)}</div>`;
             display.appendChild(msg);
         }
 
@@ -143,7 +150,7 @@
             if (fotos.length === 0) return;
             let tentativas = 0;
             while (fotosComErro.has(fotos[currentIndex].key) && tentativas < fotos.length) { currentIndex = (currentIndex + 1) % fotos.length; tentativas++; }
-            const urlFinal = `${API_URL}/photo?key=${encodeURIComponent(fotos[currentIndex].key)}&t=${Date.now()}`;
+            const urlFinal = fotos[currentIndex].url;
             const display = document.getElementById('display'), slideContainer = document.createElement('div');
             slideContainer.className = 'slide-container';
             const imgMain = new Image(); imgMain.className = 'slide-main'; const imgBg = new Image(); imgBg.className = 'slide-bg';

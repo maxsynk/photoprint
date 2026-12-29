@@ -10,7 +10,7 @@ const installBtn = document.createElement('button');
 installBtn.id = 'btn-pwa-install';
 installBtn.innerHTML = '<i class="fas fa-download"></i> Instalar App';
 installBtn.style.display = 'none';
-document.body.appendChild(installBtn);
+(document.querySelector('.hub-footer') || document.body).appendChild(installBtn);
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();

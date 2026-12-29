@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Botoeira">
+  <defs><linearGradient id="gindividual7" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263c50"/><stop offset="1" stop-color="#101d2b"/></linearGradient></defs>
+  <rect x="3" y="3" width="122" height="122" rx="29" fill="url(#gindividual7)"/>
+  <rect x="9" y="9" width="110" height="110" rx="24" fill="none" stroke="#ff929c" stroke-opacity=".25"/>
+  <g fill="none" stroke="#ff929c" color="#ff929c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><rect x="34" y="39" width="60" height="49" rx="13"/><circle cx="64" cy="63" r="13"/><circle cx="64" cy="63" r="5" fill="currentColor"/><path d="m43 32 5 5m37-5-5 5M64 27v7"/></g>
+  <path d="M18 31v-5q0-8 8-8h5M97 110h5q8 0 8-8v-5" fill="none" stroke="#ff929c" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>

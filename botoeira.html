@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PHOTO PRINT — Botoeira</title>
@@ -43,8 +44,12 @@
         .log-line.error { color: var(--danger); }
         .log-line.success { color: var(--accent); }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/botoeira.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body data-pp-role="operator">
     <div class="container">
         <div class="header">
             <h1 class="brand-title">PHOTO PRINT</h1>
@@ -64,7 +69,7 @@
     </div>
 
     <script>
-        const API = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API = PP.API;
         let sistemaOnline = false, eventoAtivo = false, processando = false, intervaloSync = null;
         let falhasRede = 0, leiturasOffline = 0, consultando = false, ultimoLog = '', primeiraConsulta = true, jaSincronizou = false;
 
@@ -110,7 +115,7 @@
             try {
                 const ctrl = new AbortController();
                 const to = setTimeout(() => ctrl.abort(), 20000);   // a resposta é pesada, precisa de folga
-                const res = await fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+                const res = await PP.fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
                 clearTimeout(to);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
@@ -149,7 +154,7 @@
             const btn = document.getElementById('btn-trigger'), btnText = document.getElementById('btn-text');
             btn.classList.add('processing'); btnText.innerText = "Processando..."; log("Comando enviado...", "success");
             try {
-                const res = await fetch(`${API}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'capturing' }) });
+                const res = await PP.fetch(`${API}/set-state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'capturing' }) });
                 if (res.ok) {
                     log("Sucesso! Câmera acionada.", "success");
                     btn.classList.remove('processing'); btn.classList.add('success'); btnText.innerText = "CAPTURADO!";

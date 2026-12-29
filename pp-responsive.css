@@ -1,0 +1,29 @@
+/* Ajustes de uso em telas pequenas. A paleta existente permanece. */
+@media screen and (max-width: 800px) {
+  body.pp-gallery {
+    display:flex; flex-direction:column; height:100vh; height:100dvh;
+    overflow:auto; padding-bottom:env(safe-area-inset-bottom);
+  }
+  .pp-gallery .panel {width:100%;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--border-2)}
+  .pp-gallery .main-area {width:100%;height:auto;overflow:visible;padding:16px;min-width:0}
+  .pp-gallery .panel:not(.expanded)>:not(.panel-header):not(.status-card):not(.print-status-bar):not(.pp-panel-toggle) {display:none!important}
+  .pp-gallery .pp-panel-toggle {margin:8px 20px 16px;padding:12px;border:1px solid var(--border-2);border-radius:10px;background:var(--bg-2);color:var(--text-0);font:inherit;cursor:pointer}
+  .pp-gallery .grid {grid-template-columns:repeat(auto-fill,minmax(min(135px,100%),1fr))}
+  .pp-gallery .menu-trigger {position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;left:auto;z-index:100}
+  .pp-gallery .sidebar {position:fixed;right:0;left:auto;top:0;z-index:90;max-width:85vw}
+  body.pp-panel {height:100vh;height:100dvh;overflow:auto}
+  .pp-panel #app {height:auto;min-height:100%;display:flex;flex-direction:column}
+  .pp-panel .sidebar {padding:10px 12px;border-right:0;border-bottom:1px solid var(--border-2)}
+  .pp-panel .sidebar-brand,.pp-panel .sidebar-status-box {display:none}
+  .pp-panel .sidebar-nav {flex-direction:row;gap:4px}
+  .pp-panel .nav-item {flex:1;justify-content:center;text-align:center;padding:10px 4px;font-size:11px}
+  .pp-panel .nav-badge {display:none}
+  .pp-panel .content-area {overflow:visible;min-width:0}
+  .pp-panel .topbar {height:auto;min-height:60px;padding:10px 14px;gap:8px;flex-wrap:wrap}
+  .pp-panel .view-container {overflow:visible;padding:14px;min-width:0}
+  .pp-panel .metrics-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-panel .card {max-width:100%}
+}
+@media screen and (min-width: 801px) {
+  .pp-panel-toggle {display:none}
+}

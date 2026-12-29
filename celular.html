@@ -1,5 +1,6 @@
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>PHOTO PRINT — Mobile</title>
@@ -71,8 +72,12 @@
         .btn-send i { color: var(--bg-0); font-size: 26px; }
         .preview-img { max-height: 42vh; max-width: 88%; border: 2px solid var(--accent); border-radius: var(--radius-md); display: block; margin: 0 auto 20px; }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/celular.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body data-pp-role="operator">
     <div id="dynamic-bg"></div>
     <div class="status-badge" id="status-badge"><span class="dot"></span><span id="status-text">Offline</span></div>
     <div id="offline-overlay"><div class="offline-text">Sistema em<br>Manutenção</div><div id="offline-motivo"></div></div>
@@ -114,7 +119,7 @@
     <canvas id="c-strip" style="display:none"></canvas>
 
     <script>
-        const API = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API = PP.API;
         const FORMATOS = {
             "TIRINHA": { w: 591, h: 1819, fotos: 3, exigeH: false },
             "POLAROID": { w: 1041, h: 1311, fotos: 1, exigeH: false },
@@ -122,6 +127,7 @@
             "10X15V": { w: 1181, h: 1819, fotos: 1, exigeH: false }
         };
 
+        let copiasExtras = 1;
         let ev = "", formatStr = "", molduraBase64 = "", eventoId = "", guestbookAtivo = false, sistemaOnline = true;
         let pics = [], stream = null, facingMode = "environment", configAtual = null, quantidadeCopias = 1;
         let lastState = 'start', captureInProgress = false, intervaloStatus = null;
@@ -138,7 +144,7 @@
             const toast = document.createElement('div');
             toast.style = "background:var(--bg-2);border:1px solid var(--border-2);border-left:3px solid var(--accent);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,0.8);animation:slideDown 0.3s;";
             toast.innerHTML = `<i class="fas fa-${tipo==='success'?'check-circle':tipo==='error'?'exclamation-triangle':'info-circle'}" style="color:var(--${tipo==='success'?'success':tipo==='error'?'danger':'accent'})"></i>
-                <div><div style="font-size:12px;font-weight:800;">${titulo}</div><div style="font-size:11px;color:var(--text-2);">${mensagem}</div></div>`;
+                <div><div style="font-size:12px;font-weight:800;">${PP.escapeHtml(titulo)}</div><div style="font-size:11px;color:var(--text-2);">${PP.escapeHtml(mensagem)}</div></div>`;
             container.appendChild(toast);
             setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
         }
@@ -166,7 +172,7 @@
             try {
                 const ctrl = new AbortController();
                 const to = setTimeout(() => ctrl.abort(), 20000);   // a moldura é pesada, precisa de folga
-                const res = await fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+                const res = await PP.fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
                 clearTimeout(to);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 data = await res.json();
@@ -210,6 +216,7 @@
                 formatStr = (data.config.formato || 'POLAROID').toUpperCase().trim();
                 eventoId = data.config.eventoId;
                 guestbookAtivo = (data.config.livro === true || data.config.livro === 1);
+ copiasExtras = Math.max(1, Math.min(2, Number(data.config.copiasExtras) || 1));
                 molduraBase64 = data.molduraUrl || data.moldura || '';
             } else {
                 ev = "Geral"; formatStr = "POLAROID"; eventoId = ""; molduraBase64 = ""; guestbookAtivo = false;
@@ -358,7 +365,7 @@
             document.getElementById('loader').innerHTML = `<div class="spin"></div><p style="color:var(--accent);margin-top:20px;font-weight:700;">Enviando...</p>`;
             const cv = document.getElementById('c-strip');
             cv.toBlob(async (b) => {
-                const copiasFisicas = quantidadeCopias === 1 ? 1 : quantidadeCopias === 2 ? 2 : quantidadeCopias === 3 ? 2 : 3;
+                const copiasFisicas = quantidadeCopias === 1 ? 1 : quantidadeCopias === 2 ? 2 : (quantidadeCopias === 3 ? 1 : 2) + copiasExtras;
                 const temGuestbook = (quantidadeCopias === 3 || quantidadeCopias === 4);
                 const sufixo = temGuestbook ? '_guestbook' : '';
                 const ts = Date.now();
@@ -368,7 +375,7 @@
                 fd.append('timestamp', String(ts) + '_' + copiasFisicas + 'c' + sufixo);
                 fd.append('copias', String(copiasFisicas));
                 try {
-                    const res = await fetch(`${API}/salvar-foto`, { method: 'POST', body: fd });
+                    const res = await PP.fetch(`${API}/salvar-foto`, { method: 'POST', body: fd });
                     if (res.ok) { mostrarToast("Enviado", "Foto enviada!", "success"); document.getElementById('loader').classList.remove('active'); }
                     else throw new Error();
                 } catch (e) { mostrarToast("Erro", "Falha no envio.", "error"); document.getElementById('loader').classList.remove('active'); }

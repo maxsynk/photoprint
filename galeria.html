@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PHOTO PRINT — Central de Impressão v11.5</title>
@@ -119,7 +120,7 @@
     #print-area.layout-10x15v {
         width: 210mm; height: 297mm; gap: 2mm !important;
         grid-template-columns: repeat(2, 100mm) !important;
-        grid-template-rows: repeat(2, 140mm) !important;
+        grid-template-rows: 150mm !important;
         justify-content: center;
         align-content: center;
     }
@@ -128,7 +129,7 @@
     #print-area.layout-10x15h {
         width: 210mm; height: 297mm; gap: 2mm !important;
         grid-template-columns: 150mm !important;
-        grid-template-rows: repeat(3, 95mm) !important;
+        grid-template-rows: repeat(2, 100mm) !important;
         justify-content: center;
         align-content: center;
     }
@@ -295,8 +296,14 @@
         .log-line { margin-bottom: 4px; display: flex; gap: 6px; }
         .log-line .ts { color: var(--text-3); }
     </style>
+<link rel="stylesheet" href="pp-responsive.css">
+<script src="pp-layout.js" defer></script>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/galeria.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body class="pp-gallery" data-pp-role="operator">
 
     <div class="menu-trigger" id="menu-trigger" onclick="toggleSidebar()">
         <span></span><span></span><span></span>
@@ -443,7 +450,7 @@
     <div class="toast-container" id="toast-container"></div>
 
     <script>
-        const API = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API = PP.API;
         const POLL_INTERVAL = 4000;
         
         let todasFotos = [], chavesLocais = new Set();
@@ -466,9 +473,9 @@ function getCapacidade() {
     const fmt = String(formatoAtual || '').toUpperCase().replace(/[\s_\-]/g, '');
 
     if (fmt.includes('10X15H'))
-        return { slots: 3, layout: 'layout-10x15h', cols: 1, rows: 3, landscape: false };
+        return { slots: 2, layout: 'layout-10x15h', cols: 1, rows: 2, landscape: false };
     if (fmt.includes('10X15V'))
-        return { slots: 4, layout: 'layout-10x15v', cols: 2, rows: 2, landscape: false };
+        return { slots: 2, layout: 'layout-10x15v', cols: 2, rows: 1, landscape: false };
     if (fmt.includes('TIRINHA') || fmt.includes('STRIP') || fmt.includes('5X15'))
         return { slots: 5, layout: 'layout-tirinha', cols: 5, rows: 1, landscape: true };
     // Polaroid (padrão)
@@ -486,7 +493,7 @@ function getCapacidade() {
         function renderLog() {
             const body = document.getElementById('log-body');
             if (!body) return;
-            body.innerHTML = logHistory.map(l => `<div class="log-line"><span class="ts">${l.ts}</span><span style="color:${l.tipo==='error'?'var(--danger)':l.tipo==='success'?'var(--success)':'var(--text-1)'}">${l.msg}</span></div>`).join('');
+            body.innerHTML = logHistory.map(l => `<div class="log-line"><span class="ts">${l.ts}</span><span style="color:${l.tipo==='error'?'var(--danger)':l.tipo==='success'?'var(--success)':'var(--text-1)'}">${PP.escapeHtml(l.msg)}</span></div>`).join('');
             body.scrollTop = body.scrollHeight;
         }
 
@@ -500,15 +507,18 @@ function getCapacidade() {
             const toast = document.createElement('div');
             toast.className = `toast ${tipo}`;
             toast.innerHTML = `<i class="fa-solid fa-${tipo==='success'?'check-circle':tipo==='error'?'exclamation-triangle':'info-circle'}" style="color:var(--${tipo==='success'?'success':tipo==='error'?'danger':'accent'})"></i>
-                <div><div style="font-size:12px;font-weight:800;">${titulo}</div><div style="font-size:11px;color:var(--text-2);">${msg}</div></div>`;
+                <div><div style="font-size:12px;font-weight:800;">${PP.escapeHtml(titulo)}</div><div style="font-size:11px;color:var(--text-2);">${PP.escapeHtml(msg)}</div></div>`;
             container.appendChild(toast);
             setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
         }
 
         /* ════════════════ SINCRONIZAÇÃO COM A API ════════════════ */
+        let atualizando = false;
         async function atualizar() {
+            if (atualizando) return;
+            atualizando = true;
             try {
-                const r1 = await fetch(`${API}/get-all-states?t=${Date.now()}`, { cache: 'no-store' });
+                const r1 = await PP.fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`, { cache: 'no-store' });
                 if (!r1.ok) return;
                 
                 const config = await r1.json();
@@ -517,13 +527,14 @@ function getCapacidade() {
                 const novoFormato = (config.config && config.config.formato) ? String(config.config.formato).toUpperCase().trim() : "POLAROID";
 
                 if (eventoIdAtual !== evtId) {
+                    if (isPrinting || sheetQueue[0]?.estado === 'enviada') return;
+                    salvarEstado();
                     eventoAtual = evt; eventoIdAtual = evtId; formatoAtual = novoFormato;
                     todasFotos = []; chavesLocais.clear(); sheetBuffer = []; sheetQueue = []; primeiraCarga = true;
                     /* ▶▶▶ INÍCIO PATCH 6A — restaura fila/impressas do evento ◀◀◀ */
                     carregarEstado(); carregarImpressas();
                     errosSeguidos = 0; erroMsg = ''; clearTimeout(retryTimer);
                     atualizarUIFolha();
-                    setTimeout(processarFilaImpressao, 1500); // retoma o que ficou pendente
                     /* ◀◀◀ FIM PATCH 6A ▶▶▶ */
                     document.getElementById('grid-fotos').innerHTML = "";
                     addLog(`🔄 Evento: ${evt} (${traduzirFormato(formatoAtual)})`, 'success');
@@ -542,11 +553,27 @@ function getCapacidade() {
 
                 if (!eventoIdAtual) return;
 
-                const r2 = await fetch(`${API}/list-photos?evento=${encodeURIComponent(eventoAtual)}&t=${Date.now()}`, { cache: 'no-store' });
+                const r2 = await PP.fetch(`${API}/list-photos?evento=${encodeURIComponent(eventoAtual)}&t=${Date.now()}`, { cache: 'no-store' });
                 if (!r2.ok) return;
                 const dados = await r2.json();
 
                 const fotosValidas = Array.isArray(dados) ? dados.filter(f => f.key && !f.key.toLowerCase().includes('moldura')) : [];
+                // Renova links assinados antes de expirar, inclusive nos trabalhos pendentes.
+                let linksRenovados = false;
+                const porChave = new Map(fotosValidas.map(f => [f.key, f.url]));
+                for (const foto of todasFotos) {
+                    const url = porChave.get(foto.key);
+                    if (url && PP.photoExpiring(foto.url)) {
+                        foto.url = url; linksRenovados = true;
+                        for (const slot of [...sheetBuffer, ...sheetQueue.flatMap(f => f.slots)])
+                            if (slot.key === foto.key) slot.url = url;
+                    }
+                }
+                for (const slot of [...sheetBuffer, ...sheetQueue.flatMap(f => f.slots)]) {
+                    const url = porChave.get(slot.key);
+                    if (url && PP.photoExpiring(slot.url)) { slot.url = url; linksRenovados = true; }
+                }
+                if (linksRenovados) { salvarEstado(); render(); atualizarUIFolha(); }
 
                 /* ▶▶▶ INÍCIO PATCH 6B — reconhece fotos não impressas ◀◀◀ */
                 // Primeira vez neste evento: o que já existe conta como impresso (base)
@@ -563,7 +590,7 @@ function getCapacidade() {
                         ...sheetQueue.flatMap(fl => fl.slots.map(s => s.key))
                     ]);
                     for (const f of novas) {
-                        const url = `${API}/photo?key=${encodeURIComponent(f.key)}`;
+                        const url = f.url;
                         const parsed = analisarNomeFoto(f.key);
                         const idFoto = todasFotos.length + 1;
                         const jaImpressa = !!(chavesImpressas && chavesImpressas.has(f.key));
@@ -576,9 +603,10 @@ function getCapacidade() {
                 }
                 /* ◀◀◀ FIM PATCH 6B ▶▶▶ */
                 primeiraCarga = false;
+                processarFilaImpressao();
             } catch (e) { 
                 console.error('[GALERIA]', e); 
-            }
+            } finally { atualizando = false; }
         }
 
         function analisarNomeFoto(key) {
@@ -627,7 +655,14 @@ function getCapacidade() {
         function carregarEstado() {
             try {
                 const s = JSON.parse(localStorage.getItem(chaveStore('fila')) || 'null');
-                if (s) { sheetBuffer = s.buffer || []; sheetQueue = s.fila || []; }
+                if (s) {
+                    sheetBuffer = s.buffer || []; sheetQueue = s.fila || [];
+                    if (['enviada','falhou'].includes(sheetQueue[0]?.estado)) {
+                        pausado = true;
+                        document.getElementById('btn-pause').classList.add('active');
+                        document.getElementById('btn-pause-text').innerText = 'Revisar impressão';
+                    }
+                }
             } catch (e) {}
         }
         function carregarImpressas() {
@@ -729,6 +764,9 @@ function getCapacidade() {
 
         async function processarFilaImpressao() {
             if (isPrinting || pausado || sheetQueue.length === 0) return;
+            if (sheetQueue[0].estado === 'enviada') {
+                pausado = true; atualizarUIStatus(); return;
+            }
 
             isPrinting = true;
             clearTimeout(retryTimer);
@@ -738,6 +776,12 @@ function getCapacidade() {
 
             try {
                 await imprimirFolhaReal(folha);
+                const decisao = await confirmarSaidaFisica();
+                if (decisao !== 'confirmar') {
+                    pausado = true;
+                    document.getElementById('btn-pause-text').innerText = 'Revisar impressão';
+                    throw Error('Saída física ainda não confirmada');
+                }
                 sheetQueue.shift();
                 marcarImpressa(folha);
                 if (errosSeguidos > 0) addLog('✅ Impressão normalizada', 'success');
@@ -745,9 +789,26 @@ function getCapacidade() {
                 addLog(`✅ ${folha.descricao} impressa`, 'success');
                 salvarEstado();
             } catch (e) {
+                if (folha.estado === 'enviada') {
+                    pausado = true; isPrinting = false;
+                    document.getElementById('btn-pause-text').innerText = 'Revisar impressão';
+                    document.getElementById('btn-pause').classList.add('active');
+                    errosSeguidos = 1; erroMsg = e.message;
+                    salvarEstado(); atualizarUIFolha();
+                    addLog('Impressão aguardando revisão do operador.', 'warn');
+                    return;
+                }
                 errosSeguidos++;
                 erroMsg = e.message || 'erro desconhecido';
                 folha.tentativas = (folha.tentativas || 0) + 1;
+                if (folha.tentativas >= 3) {
+                    folha.estado = 'falhou'; pausado = true; isPrinting = false;
+                    document.getElementById('btn-pause-text').innerText = 'Retomar fila';
+                    document.getElementById('btn-pause').classList.add('active');
+                    salvarEstado(); atualizarUIFolha(); atualizarUIStatus();
+                    addLog('Tentativas interrompidas. Verifique a conexão e retome a fila.', 'error');
+                    return;
+                }
                 addLog(`❌ Erro: ${erroMsg} (tentativa ${folha.tentativas}). Nova tentativa automática.`, 'error');
                 isPrinting = false;
                 salvarEstado();
@@ -813,7 +874,11 @@ function getCapacidade() {
                     reject(new Error('Impressão não confirmada (tempo esgotado)'));
                 }, 90000);
                 window.addEventListener('afterprint', fim);
-                try { window.print(); }
+                try {
+                    folha.estado = 'enviada';
+                    salvarEstado();
+                    window.print();
+                }
                 catch (e) {
                     terminou = true;
                     clearTimeout(limite);
@@ -950,7 +1015,40 @@ function atualizarUIFolha() {
 
         function salvarConfigAuto(v) { autoImpressao = v === '1'; }
 
-        function togglePausa() {
+        function confirmarSaidaFisica(revisao = false) {
+            return new Promise(resolve => {
+                const overlay = document.createElement('div');
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000b;display:grid;place-items:center;padding:16px';
+                const box = document.createElement('div');
+                box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
+                box.style.cssText = 'background:#182331;color:#fff;border:1px solid #52677a;border-radius:16px;padding:22px;width:min(100%,390px);font:16px system-ui;display:grid;gap:12px';
+                const title = document.createElement('strong'); title.textContent = 'Confirmar saída da folha';
+                const text = document.createElement('p'); text.textContent = 'A folha saiu corretamente da impressora? Confira antes de confirmar ou reenviar.';
+                box.append(title,text);
+                const choices = [['Confirmar impressão','confirmar']];
+                if (revisao) choices.push(['Reenviar folha','repetir']);
+                choices.push(['Manter pendente','pendente']);
+                choices.forEach(([label,value]) => {
+                    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+                    b.style.cssText = 'padding:12px;border:1px solid #52677a;border-radius:9px;background:#26394c;color:white;font:inherit;cursor:pointer';
+                    b.onclick = () => { overlay.remove(); resolve(value); };
+                    box.appendChild(b);
+                });
+                overlay.appendChild(box); document.body.appendChild(overlay); box.querySelector('button').focus();
+            });
+        }
+        async function togglePausa() {
+            if (pausado && sheetQueue[0]?.estado === 'falhou') {
+                sheetQueue[0].estado = 'pendente'; sheetQueue[0].tentativas = 0; salvarEstado();
+            }
+            if (pausado && sheetQueue[0]?.estado === 'enviada') {
+                const folha = sheetQueue[0];
+                const decisao = await confirmarSaidaFisica(true);
+                if (decisao === 'pendente') return;
+                if (decisao === 'confirmar') { sheetQueue.shift(); marcarImpressa(folha); }
+                else folha.estado = 'pendente';
+                salvarEstado(); errosSeguidos = 0; erroMsg = '';
+            }
             pausado = !pausado;
             document.getElementById('btn-pause').classList.toggle('active', pausado);
             document.getElementById('btn-pause-text').innerText = pausado ? 'Retomar' : 'Pausar';
@@ -961,6 +1059,8 @@ function atualizarUIFolha() {
 
         /* ▶▶▶ INÍCIO PATCH 7 — limparFilaManual ◀◀◀ */
         function limparFilaManual() {
+            if (isPrinting || sheetQueue[0]?.estado === 'enviada')
+                return mostrarToast('Fila protegida','Revise a impressão enviada primeiro.','error');
             if (!confirm('Limpar todas as fotos da folha atual e da fila?')) return;
             const keys = [...sheetBuffer.map(s => s.key), ...sheetQueue.flatMap(f => f.slots.map(s => s.key))];
             if (!chavesImpressas) chavesImpressas = new Set();
@@ -1006,7 +1106,7 @@ function atualizarUIFolha() {
             const zip = new JSZip();
             for (const f of todasFotos) {
                 try {
-                    const blob = await fetch(f.url).then(r => r.blob());
+                    const blob = await PP.fetch(f.url).then(r => r.blob());
                     zip.file(`foto_${f.id}.jpg`, blob);
                 } catch(e) {}
             }
@@ -1016,9 +1116,9 @@ function atualizarUIFolha() {
 
         async function limparTudo() {
             if (!confirm("⚠️ APAGAR TODAS AS FOTOS?\n\nIrreversível.")) return;
-            if (prompt("Senha mestra:") !== "1234") return mostrarToast('Erro', 'Senha incorreta.', 'error');
+            
             try {
-                await fetch(`${API}/photo?key=all`, { method: 'DELETE' });
+                await PP.fetch(`${API}/photo?key=all`, { method: 'DELETE' });
                 todasFotos = []; chavesLocais.clear(); sheetBuffer = []; sheetQueue = [];
                 render(); atualizarUIFolha();
                 mostrarToast('Sucesso', 'Fotos removidas.', 'success');

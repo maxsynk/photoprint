@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script src="pp-theme.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer"><title>PHOTO PRINT — Sua foto</title>
+  <script src="pp-config.js"></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#101820;color:#f2f6f8;font:16px system-ui;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,540px);text-align:center}h1{font-size:24px}img{width:100%;max-height:65dvh;object-fit:contain;border-radius:12px}
+    button{margin-top:16px;border:0;border-radius:12px;background:#75e1ce;color:#10241f;padding:14px 22px;font:700 16px system-ui;cursor:pointer}p{color:#b8c9d2}
+  </style>
+<link rel="icon" type="image/svg+xml" href="assets/icones/galeria.svg">
+<link rel="stylesheet" href="pp-theme.css">
+</head>
+<body class="pp-share"><main><h1>Sua foto</h1><img id="photo" alt="Foto do evento"><p id="message" role="status">Carregando foto…</p>
+<button id="download" disabled>Salvar foto</button></main>
+<script>
+  const token = new URLSearchParams(location.search).get('token');
+  const image = document.getElementById('photo'), message = document.getElementById('message');
+  const button = document.getElementById('download');
+  const url = new URL('/photo',window.PP_CONFIG.apiUrl); url.searchParams.set('token',token || '');
+  image.onload = () => { message.textContent = 'Foto pronta para salvar.'; button.disabled = false; };
+  image.onerror = () => { message.textContent = 'Link inválido ou expirado. Solicite um novo QR Code.'; };
+  if (token) image.src = url.href; else message.textContent = 'Link de foto ausente.';
+  button.onclick = async () => {
+    try {
+      const r = await fetch(url.href); if (!r.ok) throw Error();
+      const blobUrl = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+      a.href = blobUrl; a.download = 'photo-print.jpg'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      message.textContent = 'Se necessário, mantenha a foto pressionada para salvar.';
+    } catch { message.textContent = 'Não foi possível salvar. Tente novamente.'; }
+  };
+</script></body></html>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+<script src="pp-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Quiosque">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-quiosque-192.png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="vendor/qrcode.min.js"></script>
     <style>
         html, body { user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; background: radial-gradient(circle at 50% -20%, rgba(0,229,255,0.05) 0%, transparent 50%), var(--bg-0); }
         header { background: rgba(10,10,10,0.8); padding: 30px 40px 20px; border-bottom: 1px solid var(--border-1); position: relative; backdrop-filter: blur(20px); display: flex; flex-direction: column; align-items: center; z-index: 10; }
@@ -177,8 +178,12 @@
             #full-photo { max-height: 80vh; max-width: 60%; }
         }
     </style>
+<script src="pp-config.js"></script>
+<script src="pp-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/icones/quiosque.svg">
+<link rel="stylesheet" href="pp-theme.css">
 </head>
-<body>
+<body data-pp-role="operator">
     <div id="mobile-download-screen">
         <div style="font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 3px; margin-bottom: 8px;">SISTEMA PRONTO</div>
         <h2 class="mobile-title">Baixar Foto</h2>
@@ -223,16 +228,13 @@
     </div>
 
     <script>
-        const API = "https://photoprint-api.maxprimefotovideo.workers.dev";
+        const API = PP.API;
         let eventoAtivo = "", todasFotos = [], inactivityTimer, ssInterval;
+        function fotoUrl(key) { return todasFotos.find(f => f.key === key)?.url || ""; }
         const qr = new QRCode(document.getElementById("qrcode"), { width: 190, height: 190, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
         
         window.addEventListener('load', () => {
-            const params = new URLSearchParams(window.location.search);
-            const fotoUrl = params.get('dl'), fotoKey = params.get('key');
-            if (fotoUrl) exibirTelaDownload(decodeURIComponent(fotoUrl));
-            else if (fotoKey) syncDados().then(() => exibirTelaDownload(`${API}/photo?key=${encodeURIComponent(fotoKey)}&t=${Date.now()}`));
-            else { syncDados(); resetInactivityTimer(); }
+            syncDados(); resetInactivityTimer();
         });
 
         function exibirTelaDownload(url) {
@@ -246,7 +248,7 @@
             const btn = document.getElementById('btn-forcar-download'), status = document.getElementById('msg-status');
             try {
                 btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...'; status.innerText = "Preparando download...";
-                const r = await fetch(url), blob = await r.blob(), blobUrl = URL.createObjectURL(blob);
+                const r = await PP.fetch(url), blob = await r.blob(), blobUrl = URL.createObjectURL(blob);
                 const a = document.createElement('a'); a.href = blobUrl; a.download = "fotocloud_" + Date.now() + ".jpg";
                 document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(blobUrl);
                 btn.disabled = false; btn.innerHTML = '<i class="fas fa-download"></i> Confirmar Download'; status.innerText = "Download concluído!";
@@ -255,15 +257,16 @@
 
         async function syncDados() {
             try {
-                const r1 = await fetch(`${API}/get-all-states?t=${Date.now()}`), data = await r1.json(), config = data.config || data;
+                const r1 = await PP.fetch(`${API}/get-all-states?semMoldura=1&t=${Date.now()}`), data = await r1.json(), config = data.config || data;
                 const novoEvento = (config.evento && config.evento !== 'Geral') ? config.evento : "";
                 if (novoEvento !== eventoAtivo) { eventoAtivo = novoEvento; document.getElementById('ev-titulo').innerText = eventoAtivo ? eventoAtivo.toUpperCase() : "AGUARDANDO EVENTO"; todasFotos = []; }
                 let url = `${API}/list-photos?t=${Date.now()}`;
                 if (eventoAtivo) url += `&evento=${encodeURIComponent(eventoAtivo)}`;
-                const r2 = await fetch(url), fotos = await r2.json();
+                const r2 = await PP.fetch(url), fotos = await r2.json();
                 if (!Array.isArray(fotos)) return;
                 const invertidas = fotos.reverse();
-                if (JSON.stringify(invertidas.map(f => f.key || f.id)) !== JSON.stringify(todasFotos.map(f => f.key || f.id))) { todasFotos = invertidas; renderizarGaleria(); }
+                if (JSON.stringify(invertidas.map(f => f.key || f.id)) !== JSON.stringify(todasFotos.map(f => f.key || f.id)) ||
+                    todasFotos.some(f => PP.photoExpiring(f.url))) { todasFotos = invertidas; renderizarGaleria(); }
             } catch (e) { console.error(e); }
         }
 
@@ -274,12 +277,12 @@
             if (filtradas.length === 0) { container.innerHTML = `<div class="empty-galeria"><i class="fas fa-image"></i><h3>Nenhuma foto encontrada</h3><p>As fotos aparecerão aqui conforme forem capturadas</p></div>`; return; }
             container.innerHTML = filtradas.map(f => {
                 const key = f.key || f.id || f.nome;
-                return `<div class="foto-item" onclick="abrirModal('${key}', '${f.displayId}')"><div class="foto-id">#${f.displayId}</div><img src="${API}/photo?key=${encodeURIComponent(key)}&t=${Date.now()}" loading="lazy" alt="Foto ${f.displayId}"></div>`;
+                return `<div class="foto-item" onclick="abrirModal('${key}', '${f.displayId}')"><div class="foto-id">#${f.displayId}</div><img src="${fotoUrl(key)}" loading="lazy" alt="Foto ${f.displayId}"></div>`;
             }).join('');
         }
 
         function resetInactivityTimer() { clearTimeout(inactivityTimer); inactivityTimer = setTimeout(() => { if (todasFotos.length > 0 && !document.getElementById('modal').classList.contains('active')) { document.getElementById('screensaver').classList.add('active'); runSlideshow(); clearInterval(ssInterval); ssInterval = setInterval(runSlideshow, 5000); } }, 60000); }
-        function runSlideshow() { if (todasFotos.length === 0) return; const f = todasFotos[Math.floor(Math.random() * todasFotos.length)], key = f.key || f.id || f.nome, img = document.getElementById('ss-img'); img.style.opacity = '0'; setTimeout(() => { img.src = `${API}/photo?key=${encodeURIComponent(key)}&t=${Date.now()}`; img.style.opacity = '1'; }, 300); }
+        function runSlideshow() { if (todasFotos.length === 0) return; const f = todasFotos[Math.floor(Math.random() * todasFotos.length)], key = f.key || f.id || f.nome, img = document.getElementById('ss-img'); img.style.opacity = '0'; setTimeout(() => { img.src = fotoUrl(key); img.style.opacity = '1'; }, 300); }
         function stopScreensaver() { document.getElementById('screensaver').classList.remove('active'); clearInterval(ssInterval); resetInactivityTimer(); }
         function addNum(n) { const inp = document.getElementById('input-busca'); if (inp.value.length < 4) inp.value += n; renderizarGaleria(); }
         function limparBusca() { document.getElementById('input-busca').value = ""; renderizarGaleria(); }
@@ -296,13 +299,14 @@
 
         function abrirModal(key, id) {
             stopScreensaver();
-            const url = `${API}/photo?key=${encodeURIComponent(key)}&t=${Date.now()}`;
-            const img = document.getElementById('full-photo'); img.onerror = function() { this.src = url + '&retry=1'; }; img.src = url;
+            const url = fotoUrl(key);
+            const img = document.getElementById('full-photo');
+            img.onerror = function() { this.onerror = null; this.removeAttribute('src'); };
+            img.src = url;
             document.getElementById('photo-id-label').innerText = "#" + id;
-            const linkCurto = new URL(window.location.href.split('?')[0]);
-            linkCurto.pathname = linkCurto.pathname.replace('quiosque.html', 'galeria.html');
-            linkCurto.searchParams.set('key', key); linkCurto.searchParams.set('id', id);
-            qr.clear(); qr.makeCode(linkCurto.toString());
+            const linkCurto = new URL('compartilhar.html', window.location.href);
+ linkCurto.searchParams.set('token',new URL(url).searchParams.get('token'));
+ qr.clear(); qr.makeCode(linkCurto.toString());
             document.getElementById('modal').classList.add('active');
         }
         function fecharModal() { document.getElementById('modal').classList.remove('active'); limparBusca(); resetInactivityTimer(); }
